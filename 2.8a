@@ -1,0 +1,45 @@
+#define F_CPU 16000000UL
+#include <avr/io.h>
+#include <util/delay.h>
+
+// Frecuencia del timer = 2 MHz (cada tick = 0.5 us)
+// Periodo de 20 ms (50 Hz) = 40,000 ticks -> ICR1 = 39999
+#define SERVO_MIN_TICKS 1000  // ~1.0 ms (0 grados aprox.)
+#define SERVO_MAX_TICKS 4800  // ~2.4 ms (180 grados aprox.)
+
+void servo_init(void) {   
+    DDRB |= (1 << DDB1);
+    
+    // Modo 14: Fast PWM con TOP en ICR1
+    // Salida no invertida en OC1A (COM1A1 = 1, COM1A0 = 0)
+    TCCR1A = (1 << COM1A1) | (1 << WGM11);
+    TCCR1B = (1 << WGM13) | (1 << WGM12) | (1 << CS11); // Prescaler = 8
+
+    ICR1 = 39999; // Periodo de 20 ms (50 Hz)
+}
+void servo_set_angle(uint8_t angle) {
+    if (angle > 180) {
+        angle = 180;
+    }
+    uint16_t ticks = SERVO_MIN_TICKS +
+        (((uint32_t)angle * (SERVO_MAX_TICKS - SERVO_MIN_TICKS)) / 180U);
+
+    OCR1A = ticks;
+}
+
+int main(void) {
+    servo_init();
+
+    while (1) {
+        servo_set_angle(0);
+        _delay_ms(1000);
+        servo_set_angle(45);
+        _delay_ms(1000);
+        servo_set_angle(90);
+        _delay_ms(1000);
+         servo_set_angle(135);
+        _delay_ms(1000);
+        servo_set_angle(180);
+        _delay_ms(1000);
+    }
+}
